@@ -1,0 +1,14 @@
+import RighiYuResolution
+
+#print axioms RighiYuResolution.skew_cycle_even_invertible
+#print axioms RighiYuResolution.skew_cycle_odd_forcing_zero
+#print axioms RighiYuResolution.bipartite_cycle_incidence_zero
+#print axioms RighiYuResolution.halfA_upper_triangular_unique
+#print axioms RighiYuResolution.root_slice_parity
+#print axioms RighiYuResolution.closed_8state_bound_D
+#print axioms RighiYuResolution.closed_8state_bound_B
+#print axioms RighiYuResolution.defect_linear_unbounded_D
+#print axioms RighiYuResolution.defect_linear_unbounded_B
+#print axioms RighiYuResolution.subdiagram_defect_additive
+#print axioms RighiYuResolution.e6_kirillov_skew_28
+#print axioms RighiYuResolution.e6_kirillov_invertible_witness_28

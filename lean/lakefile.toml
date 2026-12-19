@@ -1,0 +1,12 @@
+name = "righi_yu_resolution"
+version = "0.1.0"
+defaultTargets = ["RighiYuResolution", "AuditAxioms"]
+
+[[lean_lib]]
+name = "WitnessE6"
+
+[[lean_lib]]
+name = "RighiYuResolution"
+
+[[lean_lib]]
+name = "AuditAxioms"

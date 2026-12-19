@@ -1,0 +1,67 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install sympy mpmath networkx pytest
+
+      - name: Layer 1 - Zero-float exact verification
+        run: python verify/verify_zero_float.py --check
+
+      - name: Layer 2 - High-precision 50-digit check
+        run: python verify/hp_check.py
+
+      - name: Layer 3 - Manuscript table parity and hygiene check
+        run: python verify/check_tex_parity.py
+
+      - name: Layer 4 - Pytest adversarial suite
+        run: pytest -v -W error tests/test_righi_yu.py
+
+      - name: Install Lean 4.36.0 via elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Layer 5 - Lean 4 build, axiom audit, and leanchecker
+        run: |
+          cd lean
+          lake build --wfail
+          lake env lean -DwarningAsError=true AuditAxioms.lean > audit_out.txt
+          cat audit_out.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          lean_files = [Path("RighiYuResolution.lean"), Path("WitnessE6.lean"), Path("AuditAxioms.lean")]
+          for lf in lean_files:
+              txt = lf.read_text(encoding="utf-8")
+              for forbidden in ["sorry", "admit", "native_decide", "axiom "]:
+                  assert forbidden not in txt, f"Forbidden token {forbidden} in {lf}"
+          audit = Path("audit_out.txt").read_text(encoding="utf-8")
+          assert "Classical.choice" not in audit, "Unexpected Classical.choice axiom"
+          assert "Lean.ofReduceBool" not in audit, "Unexpected Lean.ofReduceBool axiom"
+          assert "sorryAx" not in audit, "Unexpected sorryAx axiom"
+          lines = [l for l in audit.splitlines() if "depends on axioms:" in l]
+          assert len(lines) == 12, f"Expected 12 audited theorems, got {len(lines)}"
+          print("LEAN_AXIOM_AUDIT_PASS: 12 theorems, axioms <= {propext, Quot.sound}")
+          PY
+          rm -f audit_out.txt
+          lake env leanchecker --fresh RighiYuResolution
+
+      - name: Verify SHA256SUMS
+        run: sha256sum --check SHA256SUMS
